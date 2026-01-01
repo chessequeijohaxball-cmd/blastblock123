@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Block Blast – Jogável</title>
+<style>
+body{margin:0;height:100vh;display:flex;justify-content:center;align-items:center;background:#0f172a;color:#e5e7eb;font-family:Arial}
+.game{display:flex;gap:20px}
+canvas{background:#020617;border-radius:14px;box-shadow:0 20px 40px rgba(0,0,0,.6)}
+.ui{width:180px;display:flex;flex-direction:column;gap:12px}
+.score{font-size:26px;font-weight:bold}
+.preview{height:90px;background:#020617;border-radius:12px;box-shadow:inset 0 0 0 2px #1e293b;position:relative}
+button{padding:10px;border:none;border-radius:10px;background:#22c55e;color:#022c22;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="game">
+  <canvas id="game" width="360" height="360"></canvas>
+  <div class="ui">
+    <div class="score" id="score">0</div>
+    <div class="preview" id="preview"></div>
+    <button onclick="resetGame()">Reiniciar</button>
+  </div>
+</div><script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+const GRID=9; const SIZE=canvas.width/GRID;
+
+let board=[]; let score=0;
+
+const pieces=[
+ [[1]],
+ [[1,1]],
+ [[1],[1]],
+ [[1,1],[1,1]],
+ [[1,1,1]],
+ [[1],[1],[1]],
+ [[1,0],[1,1]],
+ [[0,1],[1,1]]
+];
+
+let piece=null;
+
+function start(){
+ board=Array.from({length:GRID},()=>Array(GRID).fill(0));
+ score=0; newPiece(); draw();
+}
+
+function newPiece(){ piece=pieces[Math.floor(Math.random()*pieces.length)]; drawPreview(); }
+
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++){
+  ctx.strokeStyle='#1e293b'; ctx.strokeRect(x*SIZE,y*SIZE,SIZE,SIZE);
+  if(board[y][x]){
+   ctx.fillStyle='#38bdf8';
+   ctx.fillRect(x*SIZE+3,y*SIZE+3,SIZE-6,SIZE-6);
+  }
+ }
+ document.getElementById('score').innerText=score;
+}
+
+function drawPreview(){
+ const p=document.getElementById('preview'); p.innerHTML='';
+ const s=16;
+ piece.forEach((r,y)=>r.forEach((v,x)=>{ if(v){
+  const d=document.createElement('div');
+  d.style.cssText=`width:${s}px;height:${s}px;background:#22c55e;position:absolute;left:${x*(s+4)+20}px;top:${y*(s+4)+20}px;border-radius:4px`;
+  p.appendChild(d);
+ }}));
+}
+
+function canPlace(px,py){
+ for(let y=0;y<piece.length;y++)for(let x=0;x<piece[y].length;x++)if(piece[y][x]){
+  if(!board[py+y]||board[py+y][px+x]) return false;
+ }
+ return true;
+}
+
+function place(px,py){
+ if(!canPlace(px,py)) return;
+ piece.forEach((r,y)=>r.forEach((v,x)=>{ if(v) board[py+y][px+x]=1; }));
+ score+=piece.flat().filter(Boolean).length*10;
+ clearLines(); newPiece(); draw();
+}
+
+function clearLines(){
+ for(let i=0;i<GRID;i++){
+  if(board[i].every(v=>v)){ board[i].fill(0); score+=100; }
+  if(board.every(r=>r[i])){ board.forEach(r=>r[i]=0); score+=100; }
+ }
+}
+
+canvas.addEventListener('click',e=>{
+ const r=canvas.getBoundingClientRect();
+ place(Math.floor((e.clientX-r.left)/SIZE),Math.floor((e.clientY-r.top)/SIZE));
+});
+
+function resetGame(){ start(); }
+start();
+</script></body>
+</html>
